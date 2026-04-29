@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: mnist-cnn-digit-recognizer
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python simple_web_server.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.9.16"

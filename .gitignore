@@ -1,0 +1,45 @@
+# Python文件
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# 虚拟环境
+venv/
+env/
+.env/
+
+# 模型文件（大型文件建议用Git LFS）
+*.pth
+*.pt
+
+# 数据文件
+*.csv
+*.dat
+*.data
+
+# 日志文件
+*.log
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# IDE文件
+.vscode/
+.idea/
+*.project
+*.pydevproject
+
+# 输出文件
+submission_*.csv
+
+# 临时文件
+*.tmp
+*.temp
+
+# 缓存文件
+.cache/

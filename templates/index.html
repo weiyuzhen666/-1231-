@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手写数字识别系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: linear-gradient(-45deg, #667eea, #764ba2, #f093fb, #f5576c);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.3);
+            padding: 45px;
+            max-width: 900px;
+            width: 100%;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        h1 {
+            font-size: 2.8em;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .main-content {
+            display: flex;
+            gap: 50px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .canvas-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .canvas-container {
+            position: relative;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(102, 126, 234, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .canvas-container:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 50px rgba(102, 126, 234, 0.3);
+        }
+
+        canvas {
+            border: none;
+            background: white;
+            cursor: crosshair;
+        }
+
+        .canvas-hint {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ddd;
+            font-size: 14px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        canvas:empty + .canvas-hint {
+            opacity: 1;
+        }
+
+        .controls {
+            margin-top: 25px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        button {
+            padding: 14px 35px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.6s ease, height 0.6s ease;
+        }
+
+        button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-predict {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-predict:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn-clear {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            box-shadow: 0 5px 20px rgba(240, 147, 251, 0.4);
+        }
+
+        .btn-clear:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(240, 147, 251, 0.5);
+        }
+
+        .btn-upload {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            box-shadow: 0 5px 20px rgba(79, 172, 254, 0.4);
+        }
+
+        .btn-upload:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(79, 172, 254, 0.5);
+        }
+
+        #upload-input {
+            display: none;
+        }
+
+        .result-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 280px;
+        }
+
+        .result-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 60px;
+            border-radius: 20px;
+            text-align: center;
+            margin-bottom: 25px;
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.4);
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .prediction {
+            font-size: 7em;
+            font-weight: 800;
+            margin-bottom: 10px;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            animation: popIn 0.3s ease;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .confidence {
+            font-size: 1.3em;
+            opacity: 0.9;
+            font-weight: 500;
+        }
+
+        .probabilities {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            width: 100%;
+        }
+
+        .prob-item {
+            background: #f8f9fa;
+            padding: 18px 12px;
+            border-radius: 12px;
+            text-align: center;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .prob-item:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            border-color: #667eea;
+        }
+
+        .prob-item.highlight {
+            background: linear-gradient(135deg, #e8f4fd 0%, #f0e8fd 100%);
+            border-color: #667eea;
+            transform: scale(1.05);
+        }
+
+        .prob-num {
+            font-size: 1.6em;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .prob-bar-container {
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+
+        .prob-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 5px;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .prob-percent {
+            font-size: 0.85em;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .history-section {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .history-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .history-clear {
+            font-size: 0.85em;
+            color: #667eea;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .history-clear:hover {
+            color: #764ba2;
+        }
+
+        .history-list {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: white;
+            padding: 10px 15px;
+            border-radius: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .history-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .history-digit {
+            width: 35px;
+            height: 35px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+
+        .history-conf {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .history-time {
+            font-size: 0.75em;
+            color: #999;
+        }
+
+        .instructions {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            color: #666;
+            font-size: 0.95em;
+            line-height: 1.7;
+        }
+
+        .instructions h3 {
+            color: #333;
+            margin-bottom: 12px;
+            font-size: 1.1em;
+        }
+
+        .instructions ul {
+            margin-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 8px;
+        }
+
+        .model-info {
+            margin-top: 20px;
+            padding: 15px 20px;
+            background: linear-gradient(135deg, #e8f4fd 0%, #f0e8fd 100%);
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .model-info span {
+            font-size: 0.9em;
+            color: #555;
+        }
+
+        .model-info .accuracy {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+        }
+
+        .empty-icon {
+            font-size: 4em;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        @media (max-width: 700px) {
+            h1 {
+                font-size: 2em;
+            }
+
+            canvas {
+                width: 250px;
+                height: 250px;
+            }
+
+            .prediction {
+                font-size: 5em;
+            }
+
+            .result-box {
+                padding: 30px 40px;
+            }
+
+            .main-content {
+                gap: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>✏️ 手写数字识别</h1>
+            <p class="subtitle">在画布上手写数字，体验AI识别的神奇</p>
+        </div>
+
+        <div class="main-content">
+            <div class="canvas-section">
+                <div class="canvas-container">
+                    <canvas id="canvas" width="280" height="280"></canvas>
+                    <div class="canvas-hint">点击此处开始书写...</div>
+                </div>
+                <div class="controls">
+                    <button class="btn-predict" onclick="predict()">🔍 识别数字</button>
+                    <button class="btn-clear" onclick="clearCanvas()">🗑️ 清空画布</button>
+                    <label class="btn-upload" for="upload-input">📤 上传图片</label>
+                    <input type="file" id="upload-input" accept="image/*" onchange="handleUpload(event)">
+                </div>
+            </div>
+
+            <div class="result-section">
+                <div class="loader" id="loader" style="display: none;"></div>
+                <div class="result-box" id="resultBox" style="display: none;">
+                    <div class="prediction" id="prediction">?</div>
+                    <div class="confidence" id="confidence">置信度: --%</div>
+                </div>
+                
+                <div class="probabilities" id="probabilities">
+                    <div class="empty-state">
+                        <div class="empty-icon">✏️</div>
+                        <p>请先在画布上书写数字</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="model-info">
+            <span>📊 模型: EnhancedCNN</span>
+            <span class="accuracy">🎯 训练准确率: 99.37%</span>
+            <span>⚙️ 设备: CPU</span>
+        </div>
+
+        <div class="history-section">
+            <div class="history-header">
+                <span class="history-title">📜 识别历史</span>
+                <span class="history-clear" onclick="clearHistory()">清空历史</span>
+            </div>
+            <div class="history-list" id="historyList">
+                <div class="empty-state" style="padding: 20px;">
+                    <p>暂无识别记录</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h3>📖 使用说明</h3>
+            <ul>
+                <li><strong>书写识别：</strong>使用鼠标或触摸屏在左侧画布上书写数字（0-9）</li>
+                <li><strong>上传识别：</strong>点击「上传图片」按钮选择手写数字图片</li>
+                <li><strong>查看结果：</strong>点击「识别数字」按钮，系统会显示预测结果和各数字的概率</li>
+                <li><strong>重新书写：</strong>点击「清空画布」按钮可重新书写</li>
+                <li><strong>书写技巧：</strong>建议使用较粗的笔画书写，尽量居中，以便获得更好的识别效果</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // 画布设置
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        ctx.strokeStyle = '#1a1a1a';
+        ctx.lineWidth = 18;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        let isDrawing = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        // 绘制函数
+        function draw(e) {
+            if (!isDrawing) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+
+            lastX = x;
+            lastY = y;
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            isDrawing = true;
+            const rect = canvas.getBoundingClientRect();
+            [lastX, lastY] = [e.clientX - rect.left, e.clientY - rect.top];
+        });
+
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', () => isDrawing = false);
+        canvas.addEventListener('mouseout', () => isDrawing = false);
+
+        // 触摸支持
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            isDrawing = true;
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            [lastX, lastY] = [touch.clientX - rect.left, touch.clientY - rect.top];
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (!isDrawing) return;
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+
+            lastX = x;
+            lastY = y;
+        });
+
+        canvas.addEventListener('touchend', () => isDrawing = false);
+
+        // 清空画布
+        function clearCanvas() {
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('resultBox').style.display = 'none';
+            document.getElementById('probabilities').innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">✏️</div>
+                    <p>请先在画布上书写数字</p>
+                </div>
+            `;
+        }
+
+        // 处理图片上传
+        function handleUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    // 清空画布
+                    clearCanvas();
+                    
+                    // 计算缩放比例
+                    const scale = Math.min(canvas.width / img.width, canvas.height / img.height);
+                    const x = (canvas.width - img.width * scale) / 2;
+                    const y = (canvas.height - img.height * scale) / 2;
+                    
+                    // 绘制图片到画布
+                    ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
+                    
+                    // 自动预测
+                    setTimeout(predict, 500);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            
+            // 重置input
+            event.target.value = '';
+        }
+
+        // 预测函数
+        async function predict() {
+            const loader = document.getElementById('loader');
+            const resultBox = document.getElementById('resultBox');
+            const probabilitiesDiv = document.getElementById('probabilities');
+            
+            loader.style.display = 'block';
+            resultBox.style.display = 'none';
+
+            try {
+                const imageData = canvas.toDataURL('image/png');
+                
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: imageData })
+                });
+
+                const data = await response.json();
+
+                // 更新预测结果
+                document.getElementById('prediction').textContent = data.prediction;
+                document.getElementById('confidence').textContent = 
+                    '置信度: ' + (data.confidence * 100).toFixed(1) + '%';
+
+                // 更新概率条
+                probabilitiesDiv.innerHTML = '';
+                for (let i = 0; i < 10; i++) {
+                    const prob = data.probabilities[i];
+                    const item = document.createElement('div');
+                    item.className = 'prob-item' + (i == data.prediction ? ' highlight' : '');
+                    item.innerHTML = `
+                        <div class="prob-num">${i}</div>
+                        <div class="prob-bar-container">
+                            <div class="prob-bar" style="width: ${prob * 100}%"></div>
+                        </div>
+                        <div class="prob-percent">${(prob * 100).toFixed(0)}%</div>
+                    `;
+                    probabilitiesDiv.appendChild(item);
+                }
+
+                // 添加到历史记录
+                addToHistory(data.prediction, data.confidence);
+
+                loader.style.display = 'none';
+                resultBox.style.display = 'block';
+
+            } catch (error) {
+                console.error('Error:', error);
+                loader.style.display = 'none';
+                alert('识别失败，请重试');
+            }
+        }
+
+        // 历史记录功能
+        function addToHistory(digit, confidence) {
+            const historyList = document.getElementById('historyList');
+            
+            // 检查是否已有空状态
+            if (historyList.querySelector('.empty-state')) {
+                historyList.innerHTML = '';
+            }
+
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            item.innerHTML = `
+                <div class="history-digit">${digit}</div>
+                <div>
+                    <div class="history-conf">${(confidence * 100).toFixed(1)}%</div>
+                    <div class="history-time">${new Date().toLocaleTimeString()}</div>
+                </div>
+            `;
+            
+            // 添加到最前面
+            historyList.insertBefore(item, historyList.firstChild);
+
+            // 限制历史记录数量
+            const items = historyList.querySelectorAll('.history-item');
+            if (items.length > 10) {
+                historyList.removeChild(items[items.length - 1]);
+            }
+        }
+
+        function clearHistory() {
+            const historyList = document.getElementById('historyList');
+            historyList.innerHTML = `
+                <div class="empty-state" style="padding: 20px;">
+                    <p>暂无识别记录</p>
+                </div>
+            `;
+        }
+
+        // 初始化画布
+        clearCanvas();
+    </script>
+</body>
+</html>
